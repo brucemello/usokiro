@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; font-size: 13px; color: #202124; margin: 0; padding: 14px; background: #f8f9fa; }
+    .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: #fff; border: 1px solid #e0e3e7; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+    .bar label { font-size: 11px; color: #5f6368; font-weight: bold; text-transform: uppercase; }
+    select, input { padding: 5px 6px; border: 1px solid #dadce0; border-radius: 4px; font-size: 13px; }
+    input[type=number] { width: 80px; }
+    input[type=email] { width: 230px; }
+    .sp { flex: 1; }
+    button { border: 0; border-radius: 4px; padding: 7px 12px; font-size: 12px; font-weight: bold; cursor: pointer; }
+    .b-sec { background: #fff; border: 1px solid #dadce0; color: #202124; }
+    .b-test { background: #f29900; color: #fff; }
+    .b-draft { background: #fff; border: 1px solid #1a73e8; color: #1a73e8; }
+    .b-send { background: #1a73e8; color: #fff; }
+    button:disabled { opacity: .5; cursor: default; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: #fff; border: 1px solid #e0e3e7; border-left: 4px solid #1a73e8; border-radius: 6px; padding: 10px 12px; }
+    .kpi .l { font-size: 10px; color: #5f6368; font-weight: bold; text-transform: uppercase; }
+    .kpi .v { font-size: 22px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .card { background: #fff; border: 1px solid #e0e3e7; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+    h2 { font-size: 13px; margin: 0 0 8px; }
+    .note { font-size: 11px; color: #5f6368; margin: 0 0 8px; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th { text-align: left; font-size: 10px; color: #5f6368; text-transform: uppercase; padding: 6px; border-bottom: 1px solid #e0e3e7; }
+    td { padding: 6px; border-bottom: 1px solid #f1f3f4; }
+    td.n, th.n { text-align: right; }
+    .bar-in { height: 6px; background: #e8eaed; border-radius: 3px; width: 90px; display: inline-block; vertical-align: middle; margin-right: 6px; }
+    .bar-in span { display: block; height: 6px; border-radius: 3px; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold; }
+    .t-ok { background: #e6f4ea; color: #137333; } .t-perto { background: #fef7e0; color: #b06000; }
+    .t-leve, .t-ini { background: #fce8e6; color: #c5221f; } .t-env { background: #e8f0fe; color: #1967d2; }
+    .up { color: #137333; } .down { color: #c5221f; }
+    .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+    @media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } }
+    #preview { border: 1px solid #e0e3e7; border-radius: 6px; padding: 10px; min-height: 200px; max-height: 340px; overflow: auto; font-size: 13px; }
+    #preview .sub { font-weight: bold; margin-bottom: 6px; }
+    #msg { padding: 8px 10px; border-radius: 4px; margin-bottom: 12px; display: none; }
+    .ok { background: #e6f4ea; color: #137333; display: block !important; }
+    .erro { background: #fce8e6; color: #c5221f; display: block !important; }
+    .info { background: #e8f0fe; color: #1967d2; display: block !important; }
+    tr.sel td { background: #f1f6fe; }
+    tr.clk { cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <label>Mês</label><select id="mes" onchange="carregar()"></select>
+    <label>Referência (créditos)</label><input type="number" id="lim" value="600" min="1" onchange="carregar()">
+    <span class="sp"></span>
+    <button class="b-sec" onclick="google.script.run.abrirRelatorioOficial()">Relatório oficial</button>
+  </div>
+  <div id="msg"></div>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="card">
+    <h2>Ranking de consumo</h2>
+    <div id="rank"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Abaixo da referência</h2>
+      <p class="note">Marque quem deve receber a mensagem de avaliação. Clique no nome para ver a prévia. Cada pessoa recebe no máximo uma por mês.</p>
+      <div id="abaixo"></div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input type="email" id="teste" placeholder="e-mail para teste (vazio = o seu)">
+        <button class="b-test" onclick="acao('TESTE')">Enviar teste</button>
+        <button class="b-draft" onclick="acao('RASCUNHO')">Criar rascunhos</button>
+        <button class="b-send" onclick="acao('ENVIAR')">Enviar e-mails</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Prévia da mensagem</h2>
+      <div id="preview"><span class="note">Clique em um nome da lista ao lado.</span></div>
+    </div>
+  </div>
+
+<script>
+  let D = null;
+  const nf = n => Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits: 0 });
+  const nf2 = n => Number(n || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const pc = n => (Number(n || 0) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  const tagCls = { 'Na referência': 't-ok', 'Perto da referência': 't-perto', 'Uso moderado': 't-perto', 'Uso leve': 't-leve', 'Uso inicial': 't-ini' };
+
+  function msg(c, t) { const m = document.getElementById('msg'); m.className = c; m.textContent = t; }
+
+  function carregar(primeira) {
+    const mes = primeira ? '' : document.getElementById('mes').value;
+    const lim = document.getElementById('lim').value;
+    msg('info', 'Carregando…');
+    google.script.run.withSuccessHandler(d => { D = d; document.getElementById('msg').className = ''; render(); })
+      .withFailureHandler(e => msg('erro', e.message || e)).getDadosMes(mes, lim);
+  }
+
+  function render() {
+    const s = document.getElementById('mes');
+    if (!s.options.length) D.meses.forEach(m => { const o = el('option', null, m); o.value = m; s.appendChild(o); });
+    s.value = D.mes;
+    const k = D.kpis, kp = document.getElementById('kpis'); kp.replaceChildren();
+    [['Analistas', k.analistas], ['Créditos consumidos', nf(k.total)], ['Uso da cota do time', pc(k.uso)],
+     ['Média por analista', nf(k.media)], ['Abaixo de ' + nf(D.limite), k.abaixo], ['Top consumo', k.top.split(' ')[0]]]
+      .forEach(([l, v]) => { const c = el('div', 'kpi'); c.append(el('div', 'l', l), el('div', 'v', v)); kp.append(c); });
+
+    // ranking
+    const t = el('table'); const h = el('tr');
+    ['#', 'Nome', 'Plano', 'Créditos', '% do plano', 'vs. mês anterior', 'Avaliação'].forEach((x, i) => h.append(el('th', i >= 3 && i <= 5 ? 'n' : '', x)));
+    t.append(h);
+    D.pessoas.forEach((p, i) => {
+      const r = el('tr');
+      r.append(el('td', null, '#' + (i + 1)), el('td', null, p.nome), el('td', null, p.plano === 'PRO_PLUS' ? 'PRO+' : p.plano), el('td', 'n', nf2(p.creditos)));
+      const tdp = el('td', 'n'); const b = el('span', 'bar-in'); const f = el('span');
+      f.style.width = Math.min(100, p.percentual * 100) + '%'; f.style.background = p.abaixo ? '#ea4335' : '#34a853'; b.append(f);
+      tdp.append(b, document.createTextNode(pc(p.percentual))); r.append(tdp);
+      const v = el('td', 'n ' + (p.variacao > 0 ? 'up' : p.variacao < 0 ? 'down' : ''), p.variacao == null ? '–' : (p.variacao > 0 ? '+' : '') + Math.round(p.variacao * 100) + '%');
+      r.append(v);
+      const tg = el('td'); tg.append(el('span', 'tag ' + tagCls[p.faixa], p.faixa)); r.append(tg);
+      t.append(r);
+    });
+    const rk = document.getElementById('rank'); rk.replaceChildren(t);
+
+    // abaixo
+    const ab = document.getElementById('abaixo'); ab.replaceChildren();
+    const lista = D.pessoas.filter(p => p.abaixo);
+    if (!lista.length) { ab.append(el('p', 'note', 'Todos atingiram a referência neste mês. 🎉')); return; }
+    const ta = el('table'); const ha = el('tr');
+    const chkAll = document.createElement('input'); chkAll.type = 'checkbox'; chkAll.checked = true;
+    chkAll.onchange = () => ta.querySelectorAll('input.p').forEach(c => { if (!c.disabled) c.checked = chkAll.checked; });
+    const th0 = el('th'); th0.append(chkAll); ha.append(th0, el('th', null, 'Nome'), el('th', 'n', 'Créditos'), el('th', 'n', 'Faltam'), el('th', null, 'Status'));
+    ta.append(ha);
+    lista.forEach(p => {
+      const r = el('tr', 'clk'); const td = el('td'); const c = document.createElement('input');
+      c.type = 'checkbox'; c.className = 'p'; c.value = p.email; c.checked = !p.ja_enviado; c.disabled = p.ja_enviado;
+      c.onclick = ev => ev.stopPropagation(); td.append(c); r.append(td);
+      r.append(el('td', null, p.nome), el('td', 'n', nf(p.creditos)), el('td', 'n', nf(Math.max(0, D.limite - p.creditos))));
+      const st = el('td'); st.append(el('span', 'tag ' + (p.ja_enviado ? 't-env' : tagCls[p.faixa]), p.ja_enviado ? 'Já recebeu' : p.faixa)); r.append(st);
+      r.onclick = () => { ta.querySelectorAll('tr').forEach(x => x.classList.remove('sel')); r.classList.add('sel'); preview(p.email); };
+      ta.append(r);
+    });
+    ab.append(ta);
+  }
+
+  function preview(email) {
+    const pv = document.getElementById('preview'); pv.textContent = 'Carregando prévia…';
+    google.script.run.withSuccessHandler(m => {
+      pv.replaceChildren();
+      pv.append(el('div', 'note', 'Para: ' + m.para), el('div', 'sub', m.assunto));
+      const corpo = el('div'); corpo.innerHTML = m.html; // HTML montado pelo próprio script
+      pv.append(corpo);
+    }).withFailureHandler(e => { pv.textContent = e.message || e; }).previsualizar(D.mes, email, D.limite);
+  }
+
+  function acao(modo) {
+    const emails = [...document.querySelectorAll('#abaixo input.p:checked')].map(c => c.value);
+    if (!emails.length) { msg('erro', 'Selecione pelo menos uma pessoa.'); return; }
+    if (modo === 'ENVIAR' && !confirm('Enviar a mensagem de avaliação para ' + emails.length + ' pessoa(s) agora?')) return;
+    document.querySelectorAll('button').forEach(b => b.disabled = true);
+    msg('info', 'Processando…');
+    google.script.run
+      .withSuccessHandler(r => { document.querySelectorAll('button').forEach(b => b.disabled = false); msg('ok', r); if (modo !== 'TESTE') carregar(); })
+      .withFailureHandler(e => { document.querySelectorAll('button').forEach(b => b.disabled = false); msg('erro', e.message || e); })
+      .processarIncentivos(D.mes, emails, modo, D.limite, document.getElementById('teste').value);
+  }
+
+  carregar(true);
+</script>
+</body>
+</html>

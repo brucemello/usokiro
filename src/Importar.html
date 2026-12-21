@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <style>
+    body { font-family: Arial, sans-serif; font-size: 13px; color: #202124; margin: 12px; }
+    h3 { margin: 0 0 8px; font-size: 15px; }
+    p, ol { color: #5f6368; line-height: 1.4; margin: 0 0 12px; }
+    ol { padding-left: 18px; }
+    label { font-weight: bold; display: block; margin: 12px 0 4px; }
+    select, input[type=file] { width: 100%; }
+    textarea { width: 100%; height: 150px; box-sizing: border-box; font-family: monospace; font-size: 11px; }
+    button { margin-top: 12px; background: #1a73e8; color: #fff; border: 0; border-radius: 4px; padding: 8px 16px; cursor: pointer; width: 100%; font-size: 13px; }
+    button:disabled { background: #9aa0a6; }
+    #msg { margin-top: 12px; padding: 8px; border-radius: 4px; display: none; line-height: 1.4; }
+    .ok { background: #e6f4ea; color: #137333; display: block !important; }
+    .erro { background: #fce8e6; color: #c5221f; display: block !important; }
+    .info { background: #e8f0fe; color: #1967d2; display: block !important; }
+  </style>
+</head>
+<body>
+  <h3>Importar relatório Kiro</h3>
+  <ol>
+    <li>Abra o relatório <b>KIRO (AI Credit)</b> filtrado no mês e na sua coordenação.</li>
+    <li>Na tabela <b>"Consumo por usuário"</b> (ou "por dia"), clique em <b>⋮ &gt; Exportar &gt; CSV</b>.</li>
+    <li>Selecione o arquivo abaixo e clique em <b>Importar</b>.</li>
+  </ol>
+  <p>A aba do mês é criada se não existir. Quem já está na aba é atualizado, sem duplicar.</p>
+
+  <label for="mes">Mês</label>
+  <select id="mes">
+    <option value="">Detectar pelo arquivo (coluna MÊS)</option>
+  </select>
+
+  <label for="arq">Arquivo CSV</label>
+  <input type="file" id="arq" accept=".csv,text/csv,text/plain">
+
+  <label for="txt">…ou cole o conteúdo</label>
+  <textarea id="txt" placeholder="EMAIL,ANO,MÊS,GRUPO,SEAT,CRÉDI. DISP.,VR $,IA CREDITS,MENSAGENS,%,DIAS ATIVO"></textarea>
+
+  <button id="btn" onclick="importar()">Importar</button>
+  <div id="msg"></div>
+
+<script>
+  const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const sel = document.getElementById('mes');
+  MESES.forEach(m => { const o = document.createElement('option'); o.value = m; o.textContent = m; sel.appendChild(o); });
+
+  document.getElementById('arq').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { document.getElementById('txt').value = r.result; msg('info', 'Arquivo carregado: ' + f.name); };
+    r.readAsText(f, 'UTF-8');
+  });
+
+  function importar() {
+    const t = document.getElementById('txt').value;
+    if (!t.trim()) { msg('erro', 'Selecione um arquivo ou cole o CSV.'); return; }
+    const b = document.getElementById('btn'); b.disabled = true; b.textContent = 'Importando…';
+    google.script.run
+      .withSuccessHandler(r => { b.disabled = false; b.textContent = 'Importar'; msg('ok', r); document.getElementById('txt').value = ''; document.getElementById('arq').value = ''; })
+      .withFailureHandler(e => { b.disabled = false; b.textContent = 'Importar'; msg('erro', e.message || String(e)); })
+      .importarRelatorio(t, sel.value);
+  }
+  function msg(c, t) { const m = document.getElementById('msg'); m.className = c; m.textContent = t; }
+</script>
+</body>
+</html>
